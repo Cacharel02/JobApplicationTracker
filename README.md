@@ -9,7 +9,8 @@ API REST pour suivre ses candidatures : entreprises, postes, contacts et état d
 - Inscription et connexion par email et mot de passe, avec authentification par **JWT**
 - Rôles `SIMPLE_USER` et `ADMIN` (`ROLE_SIMPLE_USER` / `ROLE_ADMIN`), avec validation des comptes par un administrateur (`PENDING`, `APPROVED`, `BANNED`)
 - Gestion des **entreprises**, **postes**, **contacts** et **candidatures**
-- Suivi de l'état d'une candidature : `TO_SEND`, `SENT`, `INTERVIEW`, `REJECTED`, `ACCEPTED`, `ARCHIVED`
+- Suivi de l'état d'une candidature : `TO_SEND` (brouillon) et `SENT` (envoyée)
+- Canal de publication de l'offre sur le poste (`publicationChannel`) et canal de candidature sur la candidature (`applicationChannel`)
 - Isolation des données : toute ressource est filtrée par l'utilisateur connecté
 
 ## Stack technique
@@ -36,7 +37,7 @@ Toutes les routes sauf `/auth/**` exigent l'en-tête `Authorization: Bearer <tok
 | Entreprises | `POST /companies`, `GET /companies`, `GET /companies?name={name}`, `GET /companies/{id}`, `PUT /companies/{id}`, `DELETE /companies/{id}` |
 | Postes | `POST /companies/{companyId}/positions`, `GET /companies/{companyId}/positions`, `GET /positions`, `PUT /positions/{id}`, `DELETE /positions/{id}` |
 | Contacts | `POST /companies/{companyId}/contacts`, `GET /companies/{companyId}/contacts`, `GET /contacts`, `PUT /contacts/{id}`, `DELETE /contacts/{id}` |
-| Candidatures | `POST /positions/{positionId}/applications`, `PATCH /applications/{id}/state` |
+| Candidatures | `POST /positions/{positionId}/applications`, `PATCH /applications/{id}/state`, `DELETE /applications/{id}` |
 
 ## Prérequis
 

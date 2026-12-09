@@ -14,4 +14,6 @@ public class PositionResponse {
     private String description;
     private String location;
     private String company;
+    private String publicationChannel;
+    private ApplicationDto application;
 }

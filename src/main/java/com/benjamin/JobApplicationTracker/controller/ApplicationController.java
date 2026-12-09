@@ -2,6 +2,7 @@ package com.benjamin.JobApplicationTracker.controller;
 
 import com.benjamin.JobApplicationTracker.dto.ApplicationDto;
 import com.benjamin.JobApplicationTracker.dto.ApplicationStateRequest;
+import com.benjamin.JobApplicationTracker.dto.ResponseDto;
 import com.benjamin.JobApplicationTracker.security.SecurityUser;
 import com.benjamin.JobApplicationTracker.service.IApplicationService;
 import lombok.AllArgsConstructor;
@@ -24,5 +25,13 @@ public class ApplicationController {
         return ResponseEntity
                 .status(HttpStatus.OK)
                 .body(applicationDto);
+    }
+
+    @DeleteMapping(path = "/{id}")
+    public ResponseEntity<ResponseDto> deleteApplication(@PathVariable Long id, @AuthenticationPrincipal SecurityUser securityUser) {
+        applicationService.delete(id, securityUser.getUser().getId());
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(new ResponseDto("200", "Application deleted successfully"));
     }
 }

@@ -12,8 +12,9 @@ public class ApplicationMapper {
         Position position = application.getPosition();
 
         ApplicationDto applicationDto = new ApplicationDto();
+        applicationDto.setId(application.getId());
         applicationDto.setState(application.getState());
-        applicationDto.setChannel(application.getChannel());
+        applicationDto.setApplicationChannel(application.getApplicationChannel());
         applicationDto.setDate(application.getDate());
         applicationDto.setTitle(position.getTitle());
         applicationDto.setDescription(position.getDescription());

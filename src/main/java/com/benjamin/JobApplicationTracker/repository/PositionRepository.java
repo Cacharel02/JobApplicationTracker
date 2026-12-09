@@ -15,13 +15,15 @@ public interface PositionRepository extends JpaRepository<Position, Long> {
     @Query("""
        SELECT p FROM Position p
        JOIN FETCH p.company c
+       LEFT JOIN FETCH p.application
        WHERE c.user.id = :userId
        """)
     List<Position> findAllByOwner(@Param("userId") Long userId);
 
     @Query("""
             SELECT p FROM Position p
-            JOIN p.company c
+            JOIN FETCH p.company c
+            LEFT JOIN FETCH p.application
             WHERE p.id = :id AND c.user.id = :userId
             """
     )

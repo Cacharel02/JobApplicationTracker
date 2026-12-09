@@ -12,5 +12,6 @@ public class PositionRequest {
     private String title;
     private String description;
     private String location;
+    private String publicationChannel;
 
 }

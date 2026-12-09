@@ -5,5 +5,5 @@ import lombok.Data;
 @Data
 public class ApplicationRequest {
 
-    private String channel;
+    private String applicationChannel;
 }

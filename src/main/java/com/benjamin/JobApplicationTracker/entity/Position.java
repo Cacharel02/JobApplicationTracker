@@ -22,7 +22,13 @@ public class Position extends BaseEntity {
     @Column(name = "location")
     private String location;
 
+    @Column(name = "publication_channel")
+    private String publicationChannel;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "company_id", nullable = false)
     private Company company;
+
+    @OneToOne(mappedBy = "position", fetch = FetchType.LAZY, cascade = CascadeType.REMOVE)
+    private Application application;
 }

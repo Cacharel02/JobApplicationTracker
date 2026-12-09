@@ -5,6 +5,7 @@ CREATE TABLE contact (
     role VARCHAR(255),
     phone_number VARCHAR(50),
     email VARCHAR(255),
+    city VARCHAR(255),
     company_id BIGINT NOT NULL REFERENCES company(id),
     created_at TIMESTAMP NOT NULL,
     updated_at TIMESTAMP

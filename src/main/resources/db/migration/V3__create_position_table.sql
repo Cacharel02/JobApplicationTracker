@@ -4,6 +4,7 @@ CREATE TABLE position (
     title VARCHAR(255) NOT NULL,
     description TEXT,
     location VARCHAR(255),
+    publication_channel VARCHAR(255),
     company_id BIGINT NOT NULL REFERENCES company(id),
     created_at TIMESTAMP NOT NULL,
     updated_at TIMESTAMP

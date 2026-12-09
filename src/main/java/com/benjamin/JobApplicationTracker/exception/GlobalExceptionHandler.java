@@ -157,4 +157,26 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return new ResponseEntity<>(errorResponseDto, errorResponseDto.getErrorCode());
     }
 
+    @ExceptionHandler(ApplicationNotDeletableException.class)
+    public ResponseEntity<ErrorResponseDto> handleApplicationNotDeletableException(ApplicationNotDeletableException e, WebRequest request) {
+        ErrorResponseDto errorResponseDto = new ErrorResponseDto(
+                request.getDescription(false),
+                HttpStatus.CONFLICT,
+                e.getMessage(),
+                LocalDateTime.now()
+        );
+        return new ResponseEntity<>(errorResponseDto, HttpStatus.CONFLICT);
+    }
+
+    @ExceptionHandler(PositionNotDeletableException.class)
+    public ResponseEntity<ErrorResponseDto> handlePositionNotDeletableException(PositionNotDeletableException e, WebRequest request) {
+        ErrorResponseDto errorResponseDto = new ErrorResponseDto(
+                request.getDescription(false),
+                HttpStatus.CONFLICT,
+                e.getMessage(),
+                LocalDateTime.now()
+        );
+        return new ResponseEntity<>(errorResponseDto, HttpStatus.CONFLICT);
+    }
+
 }

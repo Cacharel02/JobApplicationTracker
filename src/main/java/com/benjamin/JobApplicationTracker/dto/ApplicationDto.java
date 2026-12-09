@@ -12,8 +12,9 @@ import java.time.LocalDate;
 @NoArgsConstructor
 public class ApplicationDto {
 
+    private Long id;
     private ApplicationState state;
-    private String channel;
+    private String applicationChannel;
     private LocalDate date;
     private String title;
     private String description;

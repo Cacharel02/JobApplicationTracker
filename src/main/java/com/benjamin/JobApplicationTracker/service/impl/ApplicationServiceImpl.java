@@ -8,6 +8,7 @@ import com.benjamin.JobApplicationTracker.entity.ApplicationState;
 import com.benjamin.JobApplicationTracker.entity.Position;
 import com.benjamin.JobApplicationTracker.exception.ApplicationAlreadyExistsException;
 import com.benjamin.JobApplicationTracker.exception.ApplicationIdNotFoundException;
+import com.benjamin.JobApplicationTracker.exception.ApplicationNotDeletableException;
 import com.benjamin.JobApplicationTracker.exception.ApplicationStateRequiredException;
 import com.benjamin.JobApplicationTracker.exception.InvalidApplicationStateTransitionException;
 import com.benjamin.JobApplicationTracker.exception.PositionIdNotFoundException;
@@ -30,7 +31,7 @@ public class ApplicationServiceImpl implements IApplicationService {
 
     @Override
     @Transactional
-    public void save(ApplicationRequest applicationRequest, Long positionId, Long userId) {
+    public ApplicationDto save(ApplicationRequest applicationRequest, Long positionId, Long userId) {
         Position position = positionRepository.findByIdAndCompanyUserId(positionId, userId)
                 .orElseThrow(() -> new PositionIdNotFoundException(positionId));
 
@@ -40,9 +41,11 @@ public class ApplicationServiceImpl implements IApplicationService {
 
         Application application = new Application();
         application.setState(ApplicationState.TO_SEND);
-        application.setChannel(applicationRequest.getChannel());
+        application.setApplicationChannel(applicationRequest.getApplicationChannel());
         application.setPosition(position);
+        position.setApplication(application);
         applicationRepository.save(application);
+        return ApplicationMapper.toApplicationDto(application);
     }
 
     @Override
@@ -70,5 +73,19 @@ public class ApplicationServiceImpl implements IApplicationService {
         }
         applicationRepository.save(application);
         return ApplicationMapper.toApplicationDto(application);
+    }
+
+    @Override
+    @Transactional
+    public void delete(Long id, Long userId) {
+        Application application = applicationRepository.findByIdAndOwner(id, userId)
+                .orElseThrow(() -> new ApplicationIdNotFoundException(id));
+
+        if (application.getState() != ApplicationState.TO_SEND) {
+            throw new ApplicationNotDeletableException(id, application.getState());
+        }
+
+        application.getPosition().setApplication(null);
+        applicationRepository.delete(application);
     }
 }

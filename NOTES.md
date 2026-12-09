@@ -1,6 +1,6 @@
 # Project notes
 
-_Last updated: 2026-11-13_
+_Last updated: 2026-12-09_
 
 Progress tracker for the Job Application Tracker API. Source of truth for the
 user stories (US) is the product backlog (priorities: High, Medium, Low).
@@ -38,7 +38,23 @@ _Maintained by the agent. Keep only the task(s) currently being worked on._
   confirmation.
 - Note any blocker or open question here instead of guessing.
 
-**Current task:** none
+**Current task:** Refonte du cycle de vie de la candidature (sans id d'US, à la demande de l'utilisateur)
+**Branch:** feature/contact-candidature
+**Checklist:**
+- [x] Schéma replié dans les migrations de création : `publication_channel` dans V3, `application_channel` dans V4, `city` dans V5
+- [x] `ApplicationState` réduit à `TO_SEND` et `SENT`
+- [x] Entités `Position` (face inverse + canal de publication) et `Application` (canal de candidature)
+- [x] DTOs et mappers (`id` ajouté à `ApplicationDto`)
+- [x] Repositories (fetch de la candidature pour éviter le N+1)
+- [x] Services (création, changement d'état, suppressions avec garde)
+- [x] Exceptions 409 et handler
+- [x] Controller `DELETE /applications/{id}` et `POST` renvoyant l'`ApplicationDto`
+- [x] `.\mvnw.cmd compile`
+- [x] Recréer la base de zéro (V1–V5) et démarrer l'app : Flyway + `validate` OK
+- [ ] Phase 2 : données de seed pour les vérifications manuelles
+- [ ] `.\mvnw.cmd test` après la phase 2
+- [ ] Vérifications manuelles Postman (après la phase 2)
+**Blockers / questions:** base recréée, migrations V1–V5 appliquées en démarrant l'app (`validate` OK) ; tests et Postman reportés après la phase 2, à la demande de l'utilisateur.
 
 <!-- Template to copy when starting a story:
 **Current task:** US11 - Create an application linked to an existing position
@@ -91,23 +107,56 @@ _None remaining._
   `CompanyDto`.
 - `PUT /contacts/{id}` replaces all mutable contact fields; the company of a
   contact cannot be changed through this route.
+- A `Position` has no stored state: its lifecycle is derived from its
+  application (no application, `TO_SEND` = draft, `SENT` = sent).
+- `ApplicationState` is limited to `TO_SEND` and `SENT` for now. The only
+  transition is `TO_SEND -> SENT`, and `date` is set when the application is
+  sent.
+- Channels are separate: `publicationChannel` on `Position` (where the offer was
+  published) and `applicationChannel` on `Application` (how the user applied).
+- `ApplicationDto` exposes its `id` and keeps a snapshot of the position fields
+  for now (title, description, location, company name).
+- An application can only be deleted in `TO_SEND` (409 otherwise); the position
+  then has no application again.
+- Deleting a position cascades to its application, except when the application
+  is `SENT`: the deletion is refused with 409 so a sent application cannot
+  disappear through the position.
+- Schema evolution policy for now: while the schema is not frozen on a deployed
+  environment, in-progress changes are folded into the creation migrations
+  (V1-V5) and the local database is recreated. A new `Vn` migration is only added
+  once the schema is frozen; this keeps checksums consistent everywhere the
+  migrations already ran.
+- Both sides of the `Position`/`Application` association are kept in sync in
+  memory (`position.setApplication(...)` on create, `setApplication(null)` on
+  delete) even though `Application` owns the foreign key: it keeps
+  `PositionResponse` correct if it is built in the same persistence context, at
+  no SQL cost.
 
 ## Known issues
 
 - Tests run against the development database (no isolated test setup yet).
   Do not write tests that delete existing data.
 - No integration tests yet for isolation between users.
+- A database created before this refactor still holds the old application states
+  (`INTERVIEW`, `REJECTED`, `ACCEPTED`, `ARCHIVED`), which the reduced enum can
+  no longer hydrate. Not handled here (the local database is recreated); any
+  future environment with data needs an `UPDATE` normalization first.
 
 ## Last session
 
-- Done: US10 complete (view, update, delete contacts), confirmed by the user
-  after manual Postman tests. Branch `contacts` ready for a pull request.
-- Also fixed: `CompanyRepository.findByUserId` returned `Optional<Company>`, so
-  `GET /companies` failed with more than one company (now `findAllByUserId`).
-- Naming: read DTOs are named `*Response` (`ContactResponse`,
-  `PositionResponse`); `PositionResponse` and `ContactResponse` expose the
-  resource `id`, and the nested company is a plain string.
-- Stopped at: ready to commit and open the pull request `contacts` -> `main`.
-- Next: merge, then US14 (add `GET /applications`, then the state filter) or
-  US13 (link contacts to an application).
+- Done: business refactor of the application lifecycle on
+  `feature/contact-candidature`: `ApplicationState` reduced to
+  `TO_SEND`/`SENT`, `PositionResponse` embeds the optional application,
+  `DELETE /applications/{id}` with a `TO_SEND` guard, position deletion guarded
+  when the application is `SENT`, channels split into `publicationChannel` /
+  `applicationChannel`. `compile` passes.
+- Schema cleanup: the pending V7 and V6 were folded into the creation migrations
+  (`publication_channel` in V3, `application_channel` in V4, `city` in V5) and
+  both files were deleted, because the local database is dropped and recreated
+  from scratch. No data migration is needed.
+- Stopped at: database recreated, V1-V5 applied by starting the app; Hibernate
+  `validate` passed, so the schema matches the entities. Tests not run yet.
+  Code reviewed by the user.
+- Next: implement phase 2 (seed data for the manual checks), run
+  `.\mvnw.cmd test`, then the manual Postman checks.
 - Check first on resume: `git status`, `git diff`, database running, `.env` present
