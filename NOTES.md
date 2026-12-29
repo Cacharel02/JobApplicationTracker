@@ -1,6 +1,6 @@
 # Project notes
 
-_Last updated: 2026-12-21_
+_Last updated: 2026-12-29_
 
 Progress tracker for the Job Application Tracker API. Source of truth for the
 user stories (US) is the product backlog (priorities: High, Medium, Low).
@@ -22,6 +22,7 @@ Stable rules and conventions are in `AGENTS.md`, not here.
 | US10 | View, update, delete my contacts | Medium |
 | US11 | Create an application linked to an existing position | High |
 | US12 | Change the state of an application | High |
+| — | Refonte du cycle de vie de la candidature (sans id d'US, à la demande de l'utilisateur) | — |
 
 ## In progress
 
@@ -37,25 +38,6 @@ _Maintained by the agent. Keep only the task(s) currently being worked on._
   and remove it from this section. Do not mark it done without the user's
   confirmation.
 - Note any blocker or open question here instead of guessing.
-
-**Current task:** Refonte du cycle de vie de la candidature (sans id d'US, à la demande de l'utilisateur)
-**Branch:** feature/contact-candidature
-**Checklist:**
-- [x] Schéma replié dans les migrations de création : `publication_channel` dans V3, `application_channel` dans V4, `city` dans V5
-- [x] `ApplicationState` réduit à `TO_SEND` et `SENT`
-- [x] Entités `Position` (face inverse + canal de publication) et `Application` (canal de candidature)
-- [x] DTOs et mappers (`id` ajouté à `ApplicationDto`)
-- [x] Repositories (fetch de la candidature pour éviter le N+1)
-- [x] Services (création, changement d'état, suppressions avec garde)
-- [x] Exceptions 409 et handler
-- [x] Controller `DELETE /applications/{id}` et `POST` renvoyant l'`ApplicationDto`
-- [x] `.\mvnw.cmd compile`
-- [x] Recréer la base de zéro (V1–V5) et démarrer l'app : Flyway + `validate` OK
-- [x] Phase 2 : données de seed pour les vérifications manuelles
-- [x] Profil `dev` pour le seed (runner Java, pas de fichier `application-dev.yaml`)
-- [x] `.\mvnw.cmd test` (1 test `contextLoads`, BUILD SUCCESS ; profil `dev` inactif)
-- [ ] Vérifications manuelles Postman (après la phase 2)
-**Blockers / questions:** base recréée (V1–V5, `validate` OK) et seed vérifié avec le profil `dev` (5 users, 3 companies, 5 positions, 2 applications, 3 contacts ; garde idempotente confirmée au 2ᵉ lancement) ; `mvnw test` passe. Restent les vérifications Postman, à la demande de l'utilisateur.
 
 <!-- Template to copy when starting a story:
 **Current task:** US11 - Create an application linked to an existing position
@@ -151,29 +133,27 @@ _None remaining._
 ## Last session
 
 - Done: business refactor of the application lifecycle on
-  `feature/contact-candidature`: `ApplicationState` reduced to
+  `feature/contact-candidature`, committed and pushed as `b0dbf71`
+  ("position & application business changes"): `ApplicationState` reduced to
   `TO_SEND`/`SENT`, `PositionResponse` embeds the optional application,
   `DELETE /applications/{id}` with a `TO_SEND` guard, position deletion guarded
   when the application is `SENT`, channels split into `publicationChannel` /
-  `applicationChannel`. `compile` passes.
+  `applicationChannel`.
 - Schema cleanup: the pending V7 and V6 were folded into the creation migrations
   (`publication_channel` in V3, `application_channel` in V4, `city` in V5) and
-  both files were deleted, because the local database is dropped and recreated
-  from scratch. No data migration is needed.
-- Stopped at: database recreated, V1-V5 applied by starting the app; Hibernate
-  `validate` passed, so the schema matches the entities. Tests not run yet.
-  Code reviewed by the user.
-- Committed and pushed on `feature/contact-candidature` as `b0dbf71`
-  ("position & application business changes"); working tree clean and in sync
-  with origin.
-- Phase 2: added `SeedDataRunner` (`@Profile("dev")`) with a global guard, seed
-  placeholders in `application.yaml`, and README documentation. The `dev`
-  profile is introduced here; no dev/qa split yet.
-- Verified: starting with `dev` created 5 users, 3 companies, 5 positions,
+  both files were deleted, because the local database was dropped and recreated
+  from scratch. No data migration was needed; Hibernate `validate` passed.
+- Phase 2 (not committed): added `SeedDataRunner` (`@Profile("dev")`) with a
+  global guard, seed placeholders in `application.yaml`, and README
+  documentation. The `dev` profile is introduced here; no dev/qa split yet.
+  Verified: starting with `dev` created 5 users, 3 companies, 5 positions,
   2 applications (`TO_SEND` and `SENT`) and 3 contacts; a second start was a
   no-op (only the `count(*)` query). `.\mvnw.cmd test` passes with the profile
-  inactive. The first two startup attempts failed because ports 8080 and 8081
-  were busy, so the verification run used `SPRING_MAIN_WEB_APPLICATION_TYPE=none`.
-- Next: manual Postman checks, then move the task to Done with the user's
-  confirmation.
+  inactive (the verification startup used `SPRING_MAIN_WEB_APPLICATION_TYPE=none`
+  because ports 8080 and 8081 were busy).
+- Manual Postman checks all passed (auth/admin statuses, application lifecycle
+  and guards, 404 isolation between users, companies/contacts regressions). With
+  the user's confirmation, the refactor task is now in the **Done** table.
+- No blockers or open questions. Next story: US13 (link contacts to an
+  application, Medium).
 - Check first on resume: `git status`, `git diff`, database running, `.env` present
