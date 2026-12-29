@@ -3,17 +3,25 @@ package com.benjamin.JobApplicationTracker.service.impl;
 import com.benjamin.JobApplicationTracker.dto.ApplicationDto;
 import com.benjamin.JobApplicationTracker.dto.ApplicationRequest;
 import com.benjamin.JobApplicationTracker.dto.ApplicationStateRequest;
+import com.benjamin.JobApplicationTracker.dto.ContactResponse;
 import com.benjamin.JobApplicationTracker.entity.Application;
+import com.benjamin.JobApplicationTracker.entity.ApplicationContact;
 import com.benjamin.JobApplicationTracker.entity.ApplicationState;
+import com.benjamin.JobApplicationTracker.entity.Contact;
 import com.benjamin.JobApplicationTracker.entity.Position;
 import com.benjamin.JobApplicationTracker.exception.ApplicationAlreadyExistsException;
 import com.benjamin.JobApplicationTracker.exception.ApplicationIdNotFoundException;
 import com.benjamin.JobApplicationTracker.exception.ApplicationNotDeletableException;
 import com.benjamin.JobApplicationTracker.exception.ApplicationStateRequiredException;
+import com.benjamin.JobApplicationTracker.exception.ContactCompanyMismatchException;
+import com.benjamin.JobApplicationTracker.exception.ContactIdNotFoundException;
 import com.benjamin.JobApplicationTracker.exception.InvalidApplicationStateTransitionException;
 import com.benjamin.JobApplicationTracker.exception.PositionIdNotFoundException;
 import com.benjamin.JobApplicationTracker.mapper.ApplicationMapper;
+import com.benjamin.JobApplicationTracker.mapper.ContactMapper;
+import com.benjamin.JobApplicationTracker.repository.ApplicationContactRepository;
 import com.benjamin.JobApplicationTracker.repository.ApplicationRepository;
+import com.benjamin.JobApplicationTracker.repository.ContactRepository;
 import com.benjamin.JobApplicationTracker.repository.PositionRepository;
 import com.benjamin.JobApplicationTracker.service.IApplicationService;
 import jakarta.transaction.Transactional;
@@ -21,6 +29,10 @@ import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @AllArgsConstructor
@@ -28,6 +40,8 @@ public class ApplicationServiceImpl implements IApplicationService {
 
     private final ApplicationRepository applicationRepository;
     private final PositionRepository positionRepository;
+    private final ContactRepository contactRepository;
+    private final ApplicationContactRepository applicationContactRepository;
 
     @Override
     @Transactional
@@ -87,5 +101,57 @@ public class ApplicationServiceImpl implements IApplicationService {
 
         application.getPosition().setApplication(null);
         applicationRepository.delete(application);
+    }
+
+    @Override
+    @Transactional
+    public void linkContacts(Long id, Long userId, List<Long> contactIds) {
+        Application application = applicationRepository.findByIdAndOwner(id, userId)
+                .orElseThrow(() -> new ApplicationIdNotFoundException(id));
+
+        if (contactIds == null || contactIds.isEmpty()) {
+            return;
+        }
+
+        Set<Long> requestedIds = new HashSet<>(contactIds);
+        List<Contact> contacts = contactRepository.findAllByIdsAndOwner(requestedIds, userId);
+        Set<Long> foundIds = contacts.stream()
+                .map(Contact::getId)
+                .collect(Collectors.toSet());
+
+        for (Long contactId : requestedIds) {
+            if (!foundIds.contains(contactId)) {
+                throw new ContactIdNotFoundException(contactId);
+            }
+        }
+
+        Long companyId = application.getPosition().getCompany().getId();
+        for (Contact contact : contacts) {
+            if (!contact.getCompany().getId().equals(companyId)) {
+                throw new ContactCompanyMismatchException(contact.getId());
+            }
+        }
+
+        Set<Long> alreadyLinked = applicationContactRepository.findContactIdsByApplicationId(id);
+        List<ApplicationContact> links = contacts.stream()
+                .filter(contact -> !alreadyLinked.contains(contact.getId()))
+                .map(contact -> {
+                    ApplicationContact link = new ApplicationContact();
+                    link.setApplication(application);
+                    link.setContact(contact);
+                    return link;
+                })
+                .toList();
+        applicationContactRepository.saveAll(links);
+    }
+
+    @Override
+    public List<ContactResponse> findContacts(Long id, Long userId) {
+        applicationRepository.findByIdAndOwner(id, userId)
+                .orElseThrow(() -> new ApplicationIdNotFoundException(id));
+
+        return applicationContactRepository.findAllByApplicationId(id).stream()
+                .map(link -> ContactMapper.toContactResponse(link.getContact()))
+                .toList();
     }
 }

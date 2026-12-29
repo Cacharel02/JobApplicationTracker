@@ -157,6 +157,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return new ResponseEntity<>(errorResponseDto, errorResponseDto.getErrorCode());
     }
 
+    @ExceptionHandler(ContactCompanyMismatchException.class)
+    public ResponseEntity<ErrorResponseDto> handleContactCompanyMismatchException(ContactCompanyMismatchException e, WebRequest request) {
+        ErrorResponseDto errorResponseDto = new ErrorResponseDto(
+                request.getDescription(false),
+                HttpStatus.BAD_REQUEST,
+                e.getMessage(),
+                LocalDateTime.now()
+        );
+        return new ResponseEntity<>(errorResponseDto, HttpStatus.BAD_REQUEST);
+    }
+
     @ExceptionHandler(ApplicationNotDeletableException.class)
     public ResponseEntity<ErrorResponseDto> handleApplicationNotDeletableException(ApplicationNotDeletableException e, WebRequest request) {
         ErrorResponseDto errorResponseDto = new ErrorResponseDto(

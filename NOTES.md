@@ -22,6 +22,7 @@ Stable rules and conventions are in `AGENTS.md`, not here.
 | US10 | View, update, delete my contacts | Medium |
 | US11 | Create an application linked to an existing position | High |
 | US12 | Change the state of an application | High |
+| US13 | Link one or more contacts to an application | Medium |
 | — | Refonte du cycle de vie de la candidature (sans id d'US, à la demande de l'utilisateur) | — |
 
 ## In progress
@@ -66,7 +67,6 @@ _None remaining._
 
 | US | Story | Notes |
 |---|---|---|
-| US13 | Link one or more contacts to an application | Needs US9 and US11. Link table between application and contact |
 | US14 | Filter my applications by state | Use `@RequestParam` on `GET /applications` |
 | US16 | Swagger documentation | springdoc dependency; routes under `/swagger-ui/**` and `/v3/api-docs/**` are already public in `SecurityConfig` |
 
@@ -104,16 +104,23 @@ _None remaining._
 - Deleting a position cascades to its application, except when the application
   is `SENT`: the deletion is refused with 409 so a sent application cannot
   disappear through the position.
-- Schema evolution policy for now: while the schema is not frozen on a deployed
-  environment, in-progress changes are folded into the creation migrations
-  (V1-V5) and the local database is recreated. A new `Vn` migration is only added
-  once the schema is frozen; this keeps checksums consistent everywhere the
-  migrations already ran.
+- Schema evolution policy: from now on, new features get new `Vn` migrations
+  (starting at V6); existing migrations V1-V5 are never folded or recreated.
+  (Earlier in-progress changes were folded into V1-V5 before the schema was
+  considered stable.)
 - Both sides of the `Position`/`Application` association are kept in sync in
   memory (`position.setApplication(...)` on create, `setApplication(null)` on
   delete) even though `Application` owns the foreign key: it keeps
   `PositionResponse` correct if it is built in the same persistence context, at
   no SQL cost.
+- `POST /applications/{id}/contacts` takes a raw `List<Long>` of contact ids
+  and inserts the missing `(application_id, contact_id)` links (unique couple,
+  idempotent). Ownership is checked first: an unknown contact id or one owned by
+  another user returns 404; a contact owned by the user but from another company
+  than the application's position returns 400.
+- `GET /applications/{id}/contacts` reuses `ContactResponse` (same DTO as
+  `GET /contacts`), filtered through the application's owner (404 otherwise),
+  ordered by company name then contact name.
 - Seed data is an `ApplicationRunner` gated by the `dev` profile; no
   `application-dev.yaml` for now, the credentials are declared as placeholders
   in `application.yaml`, read from `.env` and encoded at runtime. A global
@@ -132,28 +139,17 @@ _None remaining._
 
 ## Last session
 
-- Done: business refactor of the application lifecycle on
-  `feature/contact-candidature`, committed and pushed as `b0dbf71`
-  ("position & application business changes"): `ApplicationState` reduced to
-  `TO_SEND`/`SENT`, `PositionResponse` embeds the optional application,
-  `DELETE /applications/{id}` with a `TO_SEND` guard, position deletion guarded
-  when the application is `SENT`, channels split into `publicationChannel` /
-  `applicationChannel`.
-- Schema cleanup: the pending V7 and V6 were folded into the creation migrations
-  (`publication_channel` in V3, `application_channel` in V4, `city` in V5) and
-  both files were deleted, because the local database was dropped and recreated
-  from scratch. No data migration was needed; Hibernate `validate` passed.
-- Phase 2 (not committed): added `SeedDataRunner` (`@Profile("dev")`) with a
-  global guard, seed placeholders in `application.yaml`, and README
-  documentation. The `dev` profile is introduced here; no dev/qa split yet.
-  Verified: starting with `dev` created 5 users, 3 companies, 5 positions,
-  2 applications (`TO_SEND` and `SENT`) and 3 contacts; a second start was a
-  no-op (only the `count(*)` query). `.\mvnw.cmd test` passes with the profile
-  inactive (the verification startup used `SPRING_MAIN_WEB_APPLICATION_TYPE=none`
-  because ports 8080 and 8081 were busy).
-- Manual Postman checks all passed (auth/admin statuses, application lifecycle
-  and guards, 404 isolation between users, companies/contacts regressions). With
-  the user's confirmation, the refactor task is now in the **Done** table.
-- No blockers or open questions. Next story: US13 (link contacts to an
-  application, Medium).
+- Done: US13 on `feature/contact-candidature` — new `V6` link table
+  `application_contact` with a unique `(application_id, contact_id)` couple,
+  entity `ApplicationContact`, `POST /applications/{id}/contacts` (raw
+  `List<Long>`, idempotent) and `GET /applications/{id}/contacts` (reuses
+  `ContactResponse`). Ownership is checked before the company match: 404 for an
+  unknown id or another user's contact, 400 for a contact of the user from
+  another company.
+- `.\mvnw.cmd test` passes (V6 applied, Hibernate `validate` OK) and manual
+  Postman checks matched the expected behaviour; US13 is now in the **Done**
+  table.
+- Also included: `opencode.json` permission allowing `./mvnw.cmd *`.
+- No blockers or open questions. Next story: US14 (filter my applications by
+  state, Medium).
 - Check first on resume: `git status`, `git diff`, database running, `.env` present
