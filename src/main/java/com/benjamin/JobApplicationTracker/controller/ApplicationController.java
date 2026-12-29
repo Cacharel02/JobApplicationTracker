@@ -22,6 +22,14 @@ public class ApplicationController {
 
     private final IApplicationService applicationService;
 
+    @GetMapping
+    public ResponseEntity<List<ApplicationDto>> getAll(@AuthenticationPrincipal SecurityUser securityUser) {
+        List<ApplicationDto> applications = applicationService.findAll(securityUser.getUser().getId());
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(applications);
+    }
+
     @PatchMapping(path = "/{id}/state")
     public ResponseEntity<ApplicationDto> changeState(@PathVariable Long id, @RequestBody ApplicationStateRequest applicationStateRequest, @AuthenticationPrincipal SecurityUser securityUser) {
         ApplicationDto applicationDto = applicationService.changeState(id, securityUser.getUser().getId(), applicationStateRequest);

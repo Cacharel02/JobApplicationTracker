@@ -44,6 +44,13 @@ public class ApplicationServiceImpl implements IApplicationService {
     private final ApplicationContactRepository applicationContactRepository;
 
     @Override
+    public List<ApplicationDto> findAll(Long userId) {
+        return applicationRepository.findAllByOwner(userId).stream()
+                .map(ApplicationMapper::toApplicationDto)
+                .toList();
+    }
+
+    @Override
     @Transactional
     public ApplicationDto save(ApplicationRequest applicationRequest, Long positionId, Long userId) {
         Position position = positionRepository.findByIdAndCompanyUserId(positionId, userId)

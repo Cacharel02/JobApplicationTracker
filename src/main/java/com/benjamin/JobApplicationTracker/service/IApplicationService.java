@@ -9,6 +9,8 @@ import java.util.List;
 
 public interface IApplicationService {
 
+    List<ApplicationDto> findAll(Long userId);
+
     ApplicationDto save(ApplicationRequest applicationRequest, Long positionId, Long userId);
 
     ApplicationDto changeState(Long id, Long userId, ApplicationStateRequest applicationStateRequest);
