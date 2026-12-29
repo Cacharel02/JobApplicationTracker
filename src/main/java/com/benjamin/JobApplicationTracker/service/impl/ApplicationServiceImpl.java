@@ -29,6 +29,7 @@ import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -64,8 +65,11 @@ public class ApplicationServiceImpl implements IApplicationService {
         application.setState(ApplicationState.TO_SEND);
         application.setApplicationChannel(applicationRequest.getApplicationChannel());
         application.setPosition(position);
-        position.setApplication(application);
+        //position.setApplication(application);
+
+        List<Contact> contacts = validateContacts(application, userId, applicationRequest.getContactIds());
         applicationRepository.save(application);
+        applicationContactRepository.saveAll(buildLinks(application, contacts, Set.of()));
         return ApplicationMapper.toApplicationDto(application);
     }
 
@@ -116,8 +120,18 @@ public class ApplicationServiceImpl implements IApplicationService {
         Application application = applicationRepository.findByIdAndOwner(id, userId)
                 .orElseThrow(() -> new ApplicationIdNotFoundException(id));
 
-        if (contactIds == null || contactIds.isEmpty()) {
+        List<Contact> contacts = validateContacts(application, userId, contactIds);
+        if (contacts.isEmpty()) {
             return;
+        }
+
+        Set<Long> alreadyLinked = applicationContactRepository.findContactIdsByApplicationId(id);
+        applicationContactRepository.saveAll(buildLinks(application, contacts, alreadyLinked));
+    }
+
+    private List<Contact> validateContacts(Application application, Long userId, Collection<Long> contactIds) {
+        if (contactIds == null || contactIds.isEmpty()) {
+            return List.of();
         }
 
         Set<Long> requestedIds = new HashSet<>(contactIds);
@@ -138,9 +152,11 @@ public class ApplicationServiceImpl implements IApplicationService {
                 throw new ContactCompanyMismatchException(contact.getId());
             }
         }
+        return contacts;
+    }
 
-        Set<Long> alreadyLinked = applicationContactRepository.findContactIdsByApplicationId(id);
-        List<ApplicationContact> links = contacts.stream()
+    private List<ApplicationContact> buildLinks(Application application, List<Contact> contacts, Set<Long> alreadyLinked) {
+        return contacts.stream()
                 .filter(contact -> !alreadyLinked.contains(contact.getId()))
                 .map(contact -> {
                     ApplicationContact link = new ApplicationContact();
@@ -149,7 +165,6 @@ public class ApplicationServiceImpl implements IApplicationService {
                     return link;
                 })
                 .toList();
-        applicationContactRepository.saveAll(links);
     }
 
     @Override

@@ -61,7 +61,9 @@ Work through priorities in order: High, then Medium, then Low.
 
 ### High
 
-_None remaining._
+| US | Story | Notes |
+|---|---|---|
+| US18 | Unit and integration tests | Isolated test setup, unit and integration tests (including isolation between users); to be handled by a dedicated sub-agent configured later, the AGENTS.md rule on test files stays unchanged for the main agent |
 
 ### Medium
 
@@ -118,6 +120,10 @@ _None remaining._
   idempotent). Ownership is checked first: an unknown contact id or one owned by
   another user returns 404; a contact owned by the user but from another company
   than the application's position returns 400.
+- `POST /positions/{positionId}/applications` accepts an optional `contactIds`
+  list in `ApplicationRequest`; when non-empty, contacts are validated with the
+  same rules as `POST /applications/{id}/contacts` before the application is
+  saved, so an invalid id aborts the creation in the same transaction.
 - `GET /applications/{id}/contacts` reuses `ContactResponse` (same DTO as
   `GET /contacts`), filtered through the application's owner (404 otherwise),
   ordered by company name then contact name.
@@ -150,6 +156,6 @@ _None remaining._
   Postman checks matched the expected behaviour; US13 is now in the **Done**
   table.
 - Also included: `opencode.json` permission allowing `./mvnw.cmd *`.
-- No blockers or open questions. Next story: US14 (filter my applications by
-  state, Medium).
+- No blockers or open questions. Next story: US18 (unit and integration tests,
+  High), to be handled by a dedicated sub-agent configured later.
 - Check first on resume: `git status`, `git diff`, database running, `.env` present
