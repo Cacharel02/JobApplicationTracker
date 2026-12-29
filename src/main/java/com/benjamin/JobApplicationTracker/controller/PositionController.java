@@ -1,6 +1,7 @@
 package com.benjamin.JobApplicationTracker.controller;
 
 
+import com.benjamin.JobApplicationTracker.dto.ApplicationDto;
 import com.benjamin.JobApplicationTracker.dto.ApplicationRequest;
 import com.benjamin.JobApplicationTracker.dto.PositionRequest;
 import com.benjamin.JobApplicationTracker.dto.PositionResponse;
@@ -34,11 +35,11 @@ public class PositionController {
     }
 
     @PostMapping(path = "/{positionId}/applications")
-    public ResponseEntity<ResponseDto> createApplication(@PathVariable Long positionId, @RequestBody ApplicationRequest applicationRequest, @AuthenticationPrincipal SecurityUser securityUser) {
-        applicationService.save(applicationRequest, positionId, securityUser.getUser().getId());
+    public ResponseEntity<ApplicationDto> createApplication(@PathVariable Long positionId, @RequestBody ApplicationRequest applicationRequest, @AuthenticationPrincipal SecurityUser securityUser) {
+        ApplicationDto applicationDto = applicationService.save(applicationRequest, positionId, securityUser.getUser().getId());
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(new ResponseDto("201", "Application created successfully"));
+                .body(applicationDto);
     }
 
     @PutMapping(path = "/{id}")

@@ -2,14 +2,18 @@ package com.benjamin.JobApplicationTracker.service.impl;
 
 import com.benjamin.JobApplicationTracker.dto.PositionRequest;
 import com.benjamin.JobApplicationTracker.dto.PositionResponse;
+import com.benjamin.JobApplicationTracker.entity.Application;
+import com.benjamin.JobApplicationTracker.entity.ApplicationState;
 import com.benjamin.JobApplicationTracker.entity.Company;
 import com.benjamin.JobApplicationTracker.entity.Position;
 import com.benjamin.JobApplicationTracker.exception.CompanyIdNotFoundException;
 import com.benjamin.JobApplicationTracker.exception.PositionIdNotFoundException;
+import com.benjamin.JobApplicationTracker.exception.PositionNotDeletableException;
 import com.benjamin.JobApplicationTracker.mapper.PositionMapper;
 import com.benjamin.JobApplicationTracker.repository.CompanyRepository;
 import com.benjamin.JobApplicationTracker.repository.PositionRepository;
 import com.benjamin.JobApplicationTracker.service.IPositionService;
+import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -37,18 +41,25 @@ public class PositionServiceImpl implements IPositionService {
     }
 
     @Override
+    @Transactional
     public PositionResponse update(Long id, Long userId, PositionRequest positionRequest) {
         Position position = findPositionByIdAndCompanyUserId(id, userId);
         position.setTitle(positionRequest.getTitle());
         position.setDescription(positionRequest.getDescription());
         position.setLocation(positionRequest.getLocation());
+        position.setPublicationChannel(positionRequest.getPublicationChannel());
         positionRepository.save(position);
         return PositionMapper.toPositionResponse(position);
     }
 
     @Override
+    @Transactional
     public void delete(Long id, Long userId) {
         Position position = findPositionByIdAndCompanyUserId(id, userId);
+        Application application = position.getApplication();
+        if (application != null && application.getState() == ApplicationState.SENT) {
+            throw new PositionNotDeletableException(id);
+        }
         positionRepository.delete(position);
     }
 

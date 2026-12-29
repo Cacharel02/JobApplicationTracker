@@ -19,8 +19,8 @@ public class Application extends BaseEntity {
     @Column(name = "state", nullable = false)
     private ApplicationState state;
 
-    @Column(name = "channel")
-    private String channel;
+    @Column(name = "application_channel")
+    private String applicationChannel;
 
     @Column(name = "date")
     private LocalDate date;

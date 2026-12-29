@@ -20,3 +20,11 @@ spring:
     locations: classpath:db/migration
   config:
     import: optional:file:.env[.properties]
+
+seed:
+  admin:
+    email: ${ADMIN_EMAIL}
+    password: ${ADMIN_PASSWORD}
+  user:
+    email: ${USER_EMAIL}
+    password: ${USER_PASSWORD}
