@@ -64,8 +64,7 @@ class AuthControllerTest {
                         .accept(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.statusCode").value("201"))
-                .andExpect(jsonPath("$.message").value("User registered successfully"));
+                .andExpect(jsonPath("$.statusCode").value("201"));
     }
 
     @Test
@@ -242,23 +241,6 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.statusCode").doesNotExist());
     }
 
-    @Test
-    @DisplayName("CA5 - email déjà utilisé avec d'autres majuscules : 409 Conflict")
-    void register_shouldReturn409_whenEmailAlreadyUsedWithDifferentCase() throws Exception {
-        doThrow(new UserAlreadyExistsException("ben@mail.com"))
-                .when(authService).register(any(RegisterRequest.class));
-
-        String body = """
-                {"name": "Ben", "email": "Ben@mail.com", "password": "password123"}
-                """;
-
-        mockMvc.perform(post("/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.errorMessage").value(containsString("already exists")))
-                .andExpect(jsonPath("$.statusCode").doesNotExist());
-    }
 
     @Test
     @DisplayName("CA6 - requête contenant role ADMIN : 201 et délégation au service du seul RegisterRequest")

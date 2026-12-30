@@ -28,6 +28,9 @@ Always:
 - Run `compile` after changing code, and list the changed files at the end.
 - Reply to the user in French. Code, identifiers, comments, and commit
   messages are in English.
+- When calling the `testeur` subagent, pass only the user's
+  request and the spec path. Do not describe the existing code
+  or suggest expected results.
 
 Ask first:
 - Adding or upgrading a dependency.
