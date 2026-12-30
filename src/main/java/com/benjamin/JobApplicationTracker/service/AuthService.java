@@ -10,12 +10,15 @@ import com.benjamin.JobApplicationTracker.exception.UserAlreadyExistsException;
 import com.benjamin.JobApplicationTracker.repository.UserRepository;
 import com.benjamin.JobApplicationTracker.security.JwtService;
 import com.benjamin.JobApplicationTracker.security.SecurityUser;
+import com.benjamin.JobApplicationTracker.util.EmailNormalizer;
 import lombok.AllArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.util.Objects;
 
 @Service
 @AllArgsConstructor
@@ -27,13 +30,18 @@ public class AuthService {
     private JwtService jwtService;
 
     public void register(RegisterRequest registerRequest) {
-        if(userRepository.findByEmail(registerRequest.getEmail()).isPresent()) {
-            throw new UserAlreadyExistsException(registerRequest.getEmail());
+        String rawEmail = registerRequest.getEmail();
+        String normalizedEmail = EmailNormalizer.normalize(rawEmail);
+
+        if (userRepository.findByEmail(rawEmail).isPresent()
+                || (!Objects.equals(normalizedEmail, rawEmail)
+                    && userRepository.findByEmail(normalizedEmail).isPresent())) {
+            throw new UserAlreadyExistsException(normalizedEmail);
         }
 
         User user = new User();
         user.setName(registerRequest.getName());
-        user.setEmail(registerRequest.getEmail());
+        user.setEmail(normalizedEmail);
         user.setPassword(passwordEncoder.encode(registerRequest.getPassword()));
         user.setRole(Role.SIMPLE_USER);
         user.setUserStatus(UserStatus.PENDING);
@@ -44,7 +52,7 @@ public class AuthService {
     public AuthResponse login(LoginRequest loginRequest) {
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
-                        loginRequest.getEmail(),
+                        EmailNormalizer.normalize(loginRequest.getEmail()),
                         loginRequest.getPassword()
                 )
         );

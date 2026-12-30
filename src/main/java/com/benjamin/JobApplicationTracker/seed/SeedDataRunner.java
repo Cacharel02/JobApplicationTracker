@@ -13,6 +13,7 @@ import com.benjamin.JobApplicationTracker.repository.CompanyRepository;
 import com.benjamin.JobApplicationTracker.repository.ContactRepository;
 import com.benjamin.JobApplicationTracker.repository.PositionRepository;
 import com.benjamin.JobApplicationTracker.repository.UserRepository;
+import com.benjamin.JobApplicationTracker.util.EmailNormalizer;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -98,7 +99,7 @@ public class SeedDataRunner implements ApplicationRunner {
     private User createUser(String email, String rawPassword, String name, Role role, UserStatus status) {
         User user = new User();
         user.setName(name);
-        user.setEmail(email);
+        user.setEmail(EmailNormalizer.normalize(email));
         user.setPassword(passwordEncoder.encode(rawPassword));
         user.setRole(role);
         user.setUserStatus(status);
