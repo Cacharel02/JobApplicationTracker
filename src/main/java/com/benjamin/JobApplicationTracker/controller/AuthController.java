@@ -5,6 +5,7 @@ import com.benjamin.JobApplicationTracker.dto.LoginRequest;
 import com.benjamin.JobApplicationTracker.dto.RegisterRequest;
 import com.benjamin.JobApplicationTracker.dto.ResponseDto;
 import com.benjamin.JobApplicationTracker.service.AuthService;
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -22,7 +23,7 @@ public class AuthController {
     private AuthService authService;
 
     @PostMapping(path = "/register")
-    public ResponseEntity<ResponseDto> register(@RequestBody RegisterRequest registerRequest) {
+    public ResponseEntity<ResponseDto> register(@Valid @RequestBody RegisterRequest registerRequest) {
         authService.register(registerRequest);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
