@@ -5,8 +5,8 @@ permissions:
   - { action: edit, resource: '*', effect: deny }
   - { action: edit, resource: '*src/test/*', effect: allow }
   - { action: shell, resource: '*', effect: deny }
+  - { action: shell, resource: '.\\mvnw.cmd *', effect: ask }
   - { action: shell, resource: '.\\mvnw.cmd test *', effect: allow }
-  - { action: shell, resource: '.\\mvnw test *', effect: allow }
 ---
 Tu écris les tests unitaires d'une US à partir de sa spec.
 
